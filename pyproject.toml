@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "MDE"
+version = "0.1.0"
+description = "Analysis code for the Multi-Direction Enslavement project"
+readme = { text = "Analysis code for the Multi-Direction Enslavement project.", content-type = "text/plain" }
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Marco Emanuele" }]
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.0",
+    "scipy>=1.11",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+]
+
+[tool.setuptools]
+packages = ["MDE"]
