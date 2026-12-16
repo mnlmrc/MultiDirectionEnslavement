@@ -39,9 +39,10 @@ Thumbs.db
 # --- Environment / secrets ---
 .env
 .env.*
+!.env.example
 
 # --- Data and outputs ---
-# Data live outside the repo (see MDE/globals.py); keep stray local copies out.
+# Data live outside the repo (see .env.example); keep stray local copies out.
 data/
 *.mov
 *.dat

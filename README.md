@@ -15,17 +15,25 @@ source venv/bin/activate
 pip install -e .
 ```
 
-Dependencies (installed automatically): numpy, pandas, matplotlib, seaborn.
+Dependencies (installed automatically): numpy, pandas, scipy, matplotlib,
+seaborn, python-dotenv.
 
 ## Configuration
 
-The data are not stored in this repository. Set the data paths in
-[MDE/globals.py](MDE/globals.py):
+The data are not stored in this repository. Copy the template and set the paths for your machine:
 
-| Variable   | Meaning                                          |
-|------------|--------------------------------------------------|
-| `baseDir`  | Root folder of the project data                  |
-| `forceDir` | Folder with the raw `.dat` and `.mov` force files |
+```bash
+cp .env.example .env
+```
+
+| `.env` variable | In code (`MDE.globals`) | Meaning |
+|---|---|---|
+| `MDE_BASE_DIR` | `baseDir` | Root folder of the project data (required) |
+| `MDE_FORCE_DIR` | `forceDir` | Force subfolder, inside `Raw/` and `Analysis/` (default `force`) |
+| `MDE_FS` | `FS` | Dexter sampling rate in Hz (default 200) |
+| `MDE_PARTICIPANTS` | `participants` | Participant numbers, comma-separated (default 101) |
+
+`.env` is not tracked by git. [MDE/globals.py](MDE/globals.py) loads it; variables already set in the shell take precedence.
 
 ## Data format
 
@@ -75,7 +83,7 @@ Lower-level functions in [MDE/force.py](MDE/force.py):
 ```
 MDE/            analysis package
   force.py      loading and analysis of force data
-  globals.py    data paths
+  globals.py    settings, loaded from .env
   util.py       utilities (empty)
   vis.py        plotting (empty)
 scripts/
