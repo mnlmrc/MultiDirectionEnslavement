@@ -13,11 +13,11 @@ def analyse_session(sns=None, sessions=None):
     for sn in sns:
         for session in sessions:
             print(f'Analysing force data for participant {sn}, session {session}...')
-            save_path = os.path.join(gl.baseDir, 'Analysis', gl.forceDir, f'session{session}')
+            save_path = os.path.join(gl.baseDir, 'Analysis', gl.forceDir,)
             os.makedirs(save_path, exist_ok=True)
             df = force.analyse_session(sn, session)
             df = force.add_partitions(df) # part_vec, cond_vec; sorted by condition
-            df.to_csv(os.path.join(save_path, 'force.tsv'), sep='\t', index=False)
+            df.to_csv(os.path.join(save_path, f'mde_{sn}_s{session}_force.tsv'), sep='\t', index=False)
 
 FUNC = {
     'analyse_session'   : analyse_session,

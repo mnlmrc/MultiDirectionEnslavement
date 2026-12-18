@@ -114,7 +114,7 @@ def calc_ET(trial, state=3):
         return np.nan
     time = trial[:, MOV_COLS.index('time')]
     end = min(idx[-1] + 1, len(trial) - 1)
-    return time[end] - time[idx[0]]
+    return (time[end] - time[idx[0]]) / 1000
 
 
 def mean_finger_force(samples):
@@ -205,7 +205,7 @@ def calc_peak_enslavement(trial, finger, state=3, win=600, cutoff=10, peak_win=3
 def analyse_trial(trial, finger, state=3, win=600, cutoff=10, peak_win=300):
     """
     For one trial, with `finger` the instructed finger:
-        fx1..fy5          mean force of each finger in the last `win` ms of `state`
+        fx1Hold..fy5Hold  mean force of each finger in the last `win` ms of `state`
         nSamples          samples in that window
         executionTime     duration of `state` minus `win` (the hold time), ms
         tPeakDeriv, enslavementPeakDeriv, enslavementHold    see calc_peak_enslavement
@@ -214,7 +214,7 @@ def analyse_trial(trial, finger, state=3, win=600, cutoff=10, peak_win=300):
     """
     samples = get_state_window(trial, state, win)
     
-    out = mean_finger_force(samples)
+    out = {f'{c}Hold': v for c, v in mean_finger_force(samples).items()}
     out['nSamples'] = samples.shape[0]
     out['executionTime'] = calc_ET(trial, state) - win
 
@@ -222,6 +222,35 @@ def analyse_trial(trial, finger, state=3, win=600, cutoff=10, peak_win=300):
     out.update(calc_peak_force(trial, finger, state, cutoff, peak_win))
 
     return out
+
+
+def add_individuation(df, epochs=('Hold', 'Peak')):
+    """
+    Individuation index of each trial, as in Xu et al. 2017, in each epoch:
+
+        individuation<epoch> = -log10(mean over the 4 uninstructed fingers of their force / instructed finger's force)
+
+    with the force of a finger the norm of its mean Fx/Fy in the epoch (fx<f><epoch>, fy<f><epoch>). The ratio
+    is the single-trial slope of a regression of the average uninstructed force on instructed force through the
+    origin; -log10 gives how many orders of magnitude the average uninstructed finger pushes less than the
+    instructed one: 0 = as hard, 1 = 10x less; negative = harder. Higher = better individuation.
+    Caveats:
+    - direction-blind: forces along, against or across the target direction all count
+    - Peak: the instructed force is still low (~0.6 N at the 1.5 N level), so Peak is lower than Hold
+    - an offset that does not scale with force (resting pressure) lowers the index at the lower force level
+
+    :param df: force table, one row per trial (columns finger, fx1<epoch>..fy5<epoch>)
+    :return: copy of `df` with individuation<epoch> for each of `epochs`
+    """
+    df = df.copy()
+    rows = np.arange(len(df))
+    instr = df['finger'].to_numpy().astype(int) - 1  # instructed finger, 0-4 (thumb-pinky)
+    uninstr = np.arange(5) != instr[:, None]         # (trials, 5) mask of the uninstructed fingers
+    for epoch in epochs:
+        force = np.hypot(df[[f'fx{f}{epoch}' for f in range(1, 6)]].to_numpy(),
+                         df[[f'fy{f}{epoch}' for f in range(1, 6)]].to_numpy())  # (trials, 5) force of each finger
+        df[f'individuation{epoch}'] = -np.log10(force[uninstr].reshape(-1, 4).mean(axis=1) / force[rows, instr])
+    return df
 
 
 def analyse_block(subj, session, block, fingers, path=RAW_DIR, state=3, win=600, cutoff=10):
@@ -258,6 +287,7 @@ def analyse_session(subj, session, path=RAW_DIR, state=3, win=600, cutoff=10, de
     force = pd.concat([analyse_block(subj, session, bn, dict(zip(d['TN'], d['finger'])), path, state, win, cutoff)
                        for bn, d in dat.groupby('BN')], ignore_index=True)
     df    = dat[descriptors].merge(force, on=['BN', 'TN'], how='left', validate='one_to_one')
+    df    = add_individuation(df)
     missing = df['nSamples'].isna().sum()
     if missing:
         warnings.warn(f'subj {subj}, session {session}: {missing} trials of the .dat are not in the .mov files')
